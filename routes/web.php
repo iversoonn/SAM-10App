@@ -4,16 +4,40 @@ use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
+use App\Models\Product;
 
 Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
+    return redirect()->route('dashboard');
 })->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
+        $totalProducts = Product::count();
+
+        $outOfStock = Product::where('stock', 0)->count();
+
+        $lowStock = Product::where('stock', '>', 0)
+            ->whereColumn('stock', '<=', 'low_stock_threshold')
+            ->count();
+
+        $inStock = Product::whereColumn('stock', '>', 'low_stock_threshold')->count();
+
+        // 🟡 Recent low-stock items
+        $lowStockItems = Product::where('stock', '>', 0)
+            ->whereColumn('stock', '<=', 'low_stock_threshold')
+            ->orderBy('stock')
+            ->limit(5)
+            ->get(['id', 'name', 'stock', 'low_stock_threshold']);
+
+        return Inertia::render('dashboard', [
+            'stats' => [
+                'total_products' => $totalProducts,
+                'in_stock'       => $inStock,
+                'low_stock'      => $lowStock,
+                'out_of_stock'   => $outOfStock,
+            ],
+            'lowStockItems' => $lowStockItems,
+        ]);
     })->name('dashboard');
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::post('/products', [ProductController::class, 'store'])->name('products.store');
