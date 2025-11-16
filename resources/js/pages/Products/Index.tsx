@@ -394,7 +394,13 @@ export default function Index() {
                                     <TableCell>
                                         {product.image_path ? (
                                             <img
-                                                src={`/storage/${product.image_path}`}
+                                                src={
+                                                    product.image_path.startsWith(
+                                                        'http',
+                                                    )
+                                                        ? product.image_path
+                                                        : `/storage/${product.image_path}`
+                                                }
                                                 alt={product.name}
                                                 className="h-12 w-12 rounded-md border object-cover"
                                             />
